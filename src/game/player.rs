@@ -7,6 +7,7 @@
 //! 2. 根據Guesser的猜測給出「幾A幾B」的反饋
 
 use crate::game;
+use crate::game::tools::DigitEvaluationResult;
 use game::tools::count_ab;
 
 use rand::seq::SliceRandom;
@@ -29,7 +30,7 @@ impl Player {
     }
 
     /// 對Guesser的猜測進行回應，返回「幾A幾B」的評價
-    pub fn respond(&self, guess: &String) -> (usize, usize) {
+    pub fn respond(&self, guess: &String) -> [DigitEvaluationResult; 5] {
         count_ab(&guess, &self.secret)
     }
 }

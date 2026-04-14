@@ -19,16 +19,16 @@
 //!    - 選擇熵最大的候選項作為下一個猜測
 //! 4. **更新候選範圍**：根據Player的A/B反饋，篩選出能產生該反饋的所有候選項
 
-use crate::game;
+use crate::game::{self, tools::DigitEvaluationResult};
 use rayon::prelude::*;
 use std::{collections::HashMap, rc::Rc};
 
-const FIRST_GUESS: &'static str = "crane";
+const FIRST_GUESS: &'static str = "salet";
 
 /// 計算給定猜測的香農熵
 fn calculate_entropy(g: &String, answers: &Vec<String>) -> f64 {
     let total = answers.len() as f64;
-    let mut partitions: HashMap<(usize, usize), usize> = HashMap::new();
+    let mut partitions: HashMap<[DigitEvaluationResult; 5], usize> = HashMap::new();
     for s in answers {
         let resp = game::tools::count_ab(&g, &s);
         *partitions.entry(resp).or_insert(0) += 1;
@@ -137,10 +137,10 @@ impl Guesser {
     /// - `guess`: 上一次的猜測
     /// - `a`: Player給出的「正確位置正確數字」數量 (0-4)
     /// - `b`: Player給出的「錯誤位置正確數字」數量 (0-4)
-    pub fn update(&mut self, guess: String, a: usize, b: usize) {
+    pub fn update(&mut self, guess: String, evalutaion_result: &[DigitEvaluationResult; 5]) {
         // 只保留那些滿足 count_ab(guess, c) == (a, b) 的候選項 c
         self.candidates
-            .retain(|c| game::tools::count_ab(&guess, &c) == (a, b));
+            .retain(|c| game::tools::count_ab(&guess, &c) == *evalutaion_result);
     }
 
     /// 返回當前剩餘候選項的數量

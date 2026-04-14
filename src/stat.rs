@@ -8,6 +8,7 @@
 //! 3. 生成ASCII圖表進行可視化
 //!
 //! 主要用途是評估Guesser策略的平均效能和分布特徵。
+use crate::game::DigitEvaluationResult;
 use crate::game::Guesser;
 use crate::game::Player;
 use anyhow::Result;
@@ -80,15 +81,15 @@ pub fn run_simulations(num_games: usize) -> SimulationStats {
         loop {
             let guess = guesser.next_guess();
             guesses += 1;
-            let (a, b) = player.respond(&guess);
+            let res = player.respond(&guess);
 
             // 如果A=5，表示所有5個字母都正確且位置也正確 -> 遊戲結束
-            if a == 5 {
+            if res.iter().all(|r| *r == DigitEvaluationResult::Green) {
                 break;
             }
 
             // 根據反饋更新候選範圍（篩選出能產生相同A/B反饋的數字）
-            guesser.update(guess, a, b);
+            guesser.update(guess, &res);
 
             // 檢查候選範圍是否為空（如果為0表示邏輯錯誤）
             if guesser.remaining() == 0 {
