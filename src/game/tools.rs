@@ -22,7 +22,7 @@ pub enum DigitEvaluationResult {
 ///
 /// ## 算法說明
 
-pub fn count_ab(guess: &str, secret: &str) -> [DigitEvaluationResult; 5] {
+pub fn eval_guess(guess: &str, secret: &str) -> [DigitEvaluationResult; 5] {
     // 提取猜測的各位數字
     let g = [
         guess.chars().nth(0).unwrap(),
@@ -64,15 +64,15 @@ mod tests {
     #[test]
     pub fn test_count_ab() {
         use crate::game::tools::{
-            DigitEvaluationResult::Gray, DigitEvaluationResult::Green, count_ab,
+            DigitEvaluationResult::Gray, DigitEvaluationResult::Green, eval_guess,
         };
 
         assert_eq!(
-            count_ab("abcde", "abcde"),
+            eval_guess("abcde", "abcde"),
             [Green, Green, Green, Green, Green]
         );
         assert_eq!(
-            count_ab("abccc", "ccccc"),
+            eval_guess("abccc", "ccccc"),
             [Gray, Gray, Green, Green, Green]
         );
     }

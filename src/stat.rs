@@ -14,7 +14,7 @@ use crate::game::Player;
 use anyhow::Result;
 use indicatif::{ProgressBar, ProgressStyle};
 use std::collections::HashMap;
-use std::rc::Rc;
+use std::fs;
 use std::{
     fs::File,
     io::{BufRead, BufReader},
@@ -35,7 +35,49 @@ pub struct SimulationStats {
     /// 直方圖：猜測次數 -> 該次數出現的遊戲場數
     pub hist: HashMap<usize, usize>,
 }
+/// 使用 Sigmoid 對 word frequency 做 weighting + normalize
+///
+/// steepness: 控制轉變陡峭程度（越大越接近 step function）
+///   - 推薦從 5.0 ~ 15.0 開始測試
+///   - 10.0 是很多 solver 常用的中間值
+/// midpoint: sigmoid 的中心點，通常設成 raw frequency 的中位數或固定值（如 1e-6 ~ 1e-5）
+pub fn create_freq_map_sigmoid(
+    answers: &[String],
+    steepness: f64, // 建議預設 10.0
+    midpoint: f64,  // 建議從 raw_map 的中位數或 1e-6 開始
+) -> HashMap<String, f64> {
+    let content = fs::read_to_string("freq_map.json").expect("無法讀取 freq_map.json");
 
+    let raw_map: HashMap<String, f64> = serde_json::from_str(&content).expect("JSON 格式錯誤");
+
+    let mut freq_map = HashMap::with_capacity(answers.len());
+    let mut total = 0.0;
+
+    for word in answers {
+        let raw_freq = raw_map.get(word).copied().unwrap_or(1e-10);
+
+        // Sigmoid 轉換：把 raw_freq 壓縮到 (0,1) 區間
+        // 公式： 1 / (1 + exp(-steepness * (raw_freq - midpoint)))
+        let weight = 1.0 / (1.0 + (-steepness * (raw_freq - midpoint)).exp());
+
+        freq_map.insert(word.clone(), weight);
+        total += weight;
+    }
+
+    // 正規化成機率分佈
+    if total > 0.0 {
+        for v in freq_map.values_mut() {
+            *v /= total;
+        }
+    } else {
+        let uniform = 1.0 / answers.len() as f64;
+        for v in freq_map.values_mut() {
+            *v = uniform;
+        }
+    }
+
+    freq_map
+}
 /// 運行指定數量的遊戲模擬，收集統計數據
 ///
 /// 每場遊戲的流程：
@@ -55,9 +97,13 @@ pub struct SimulationStats {
 pub fn run_simulations(num_games: usize) -> SimulationStats {
     let mut guess_counts = Vec::with_capacity(num_games);
 
-    let answers_words = Rc::new(read_file_into_lines("answers.txt").unwrap());
+    let answers_words = read_file_into_lines("answers.txt").unwrap();
     let possible_words = read_file_into_lines("possible.txt").unwrap();
+
+    let freq_map = create_freq_map_sigmoid(&answers_words, 10.0, 1e-6);
+
     // 設置進度條以視覺化模擬進度
+
     let pb = ProgressBar::new(num_games as u64);
     pb.set_style(
         ProgressStyle::with_template(
@@ -79,7 +125,7 @@ pub fn run_simulations(num_games: usize) -> SimulationStats {
 
         // 主遊戲循環：不斷猜測直到正確
         loop {
-            let guess = guesser.next_guess();
+            let guess = guesser.next_guess(&freq_map);
             guesses += 1;
             let res = player.respond(&guess);
 

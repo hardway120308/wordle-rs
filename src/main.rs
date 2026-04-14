@@ -6,7 +6,7 @@ fn main() {
 
     // 運行100場自動對戰模擬，並收集統計數據
 
-    let stats = stat::run_simulations(100);
+    let stats = stat::run_simulations(1000);
 
     // 輸出基本統計信息
     println!("總遊戲數：{} 場", stats.num_games);
