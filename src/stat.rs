@@ -1,13 +1,3 @@
-//! === src/stat.rs ===
-//!
-//! 統計和可視化模塊
-//!
-//! 該模塊負責：
-//! 1. 運行多個遊戲實例的模擬（auto-play）
-//! 2. 收集猜測次數的統計數據
-//! 3. 生成ASCII圖表進行可視化
-//!
-//! 主要用途是評估Guesser策略的平均效能和分布特徵。
 use crate::game::DigitEvaluationResult;
 use crate::game::Guesser;
 use crate::game::Player;
@@ -46,7 +36,7 @@ pub fn create_freq_map_sigmoid(
     steepness: f64, // 建議預設 10.0
     midpoint: f64,  // 建議從 raw_map 的中位數或 1e-6 開始
 ) -> HashMap<String, f64> {
-    let content = fs::read_to_string("freq_map.json").expect("無法讀取 freq_map.json");
+    let content = fs::read_to_string("datasets/freq_map.json").expect("無法讀取 freq_map.json");
 
     let raw_map: HashMap<String, f64> = serde_json::from_str(&content).expect("JSON 格式錯誤");
 
@@ -79,28 +69,13 @@ pub fn create_freq_map_sigmoid(
     freq_map
 }
 /// 運行指定數量的遊戲模擬，收集統計數據
-///
-/// 每場遊戲的流程：
-/// 1. 創建一個隨機秘密數字的Player
-/// 2. 初始化Guesser（包含10000個候選項）
-/// 3. 循環：Guesser提出猜測 -> Player給出A/B反饋 -> 更新候選範圍
-/// 4. 直到Guesser猜中（A=4）為止，記錄猜測次數
-///
-/// # 參數
-/// - `num_games`: 要模擬的遊戲場數
-///
-/// # 返回值
-/// 包含所有統計數據的SimulationStats結構體
-///
-/// # 恐慌
-/// 如果Guesser無法從候選範圍中猜測出正確答案（這表示邏輯錯誤）
 pub fn run_simulations(num_games: usize) -> SimulationStats {
     let mut guess_counts = Vec::with_capacity(num_games);
 
-    let answers_words = read_file_into_lines("answers.txt").unwrap();
-    let possible_words = read_file_into_lines("possible.txt").unwrap();
+    let answers_words = read_file_into_lines("datasets/answers.txt").unwrap();
+    let possible_words = read_file_into_lines("datasets/possible.txt").unwrap();
 
-    let freq_map = create_freq_map_sigmoid(&answers_words, 10.0, 1e-6);
+    let freq_map = create_freq_map_sigmoid(&answers_words, 10.0, 1e-9);
 
     // 設置進度條以視覺化模擬進度
 

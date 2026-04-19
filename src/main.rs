@@ -2,7 +2,7 @@ mod game;
 mod stat;
 
 fn main() {
-    println!("=== 猜數字遊戲 ===");
+    println!("=== Wordke ===");
 
     // 運行100場自動對戰模擬，並收集統計數據
 
